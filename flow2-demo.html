@@ -1,0 +1,1298 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Flow 2 Demo — Coordinator → Teacher Addition · The Collective</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --off-white: #FAFAF8;
+    --white: #FFFFFF;
+    --warm-grey: #F1EFE8;
+    --charcoal: #2C2C2A;
+    --teal-mist: #E1F5EE;
+    --teal-light: #9FE1CB;
+    --teal: #1D9E75;
+    --deep-teal: #085041;
+    --secondary-text: #888780;
+    --amber: #EF9F27;
+    --error: #C0392B;
+    --wa-bg: #ECE5DD;
+    --wa-green: #075E54;
+    --wa-bubble-out: #DCF8C6;
+  }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--off-white);
+    color: var(--charcoal);
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+  .mono { font-family: 'JetBrains Mono', monospace; }
+
+  /* TOP NAV */
+  .top-nav {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: rgba(250,250,248,0.92);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--warm-grey);
+    padding: 16px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .brand { font-size: 16px; font-weight: 600; color: var(--deep-teal); }
+  .brand span { color: var(--teal); }
+  .demo-tag {
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--teal);
+    background: var(--teal-mist);
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-weight: 500;
+  }
+  .reset-btn {
+    background: transparent;
+    border: 1px solid var(--warm-grey);
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-family: inherit;
+    font-size: 13px;
+    color: var(--charcoal);
+    cursor: pointer;
+    transition: border-color 0.2s;
+  }
+  .reset-btn:hover { border-color: var(--teal); color: var(--teal); }
+
+  /* LAYOUT */
+  .demo-shell {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 40px 32px 80px;
+  }
+  .demo-header { margin-bottom: 32px; }
+  .demo-eyebrow {
+    font-size: 12px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--teal);
+    font-weight: 500;
+    margin-bottom: 12px;
+  }
+  .demo-title {
+    font-size: 36px;
+    font-weight: 500;
+    color: var(--deep-teal);
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    margin-bottom: 12px;
+  }
+  .demo-sub {
+    font-size: 17px;
+    color: var(--secondary-text);
+    max-width: 720px;
+    line-height: 1.55;
+  }
+
+  /* STAGE INDICATOR */
+  .stage-track {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    padding: 24px 0 32px;
+    margin-bottom: 24px;
+    border-bottom: 1px solid var(--warm-grey);
+  }
+  .stage-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex: 1;
+  }
+  .stage-dot {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--warm-grey);
+    color: var(--secondary-text);
+    font-size: 13px;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: all 0.4s ease;
+  }
+  .stage-item.active .stage-dot {
+    background: var(--teal);
+    color: var(--white);
+  }
+  .stage-item.done .stage-dot {
+    background: var(--deep-teal);
+    color: var(--white);
+  }
+  .stage-label {
+    font-size: 13px;
+    color: var(--secondary-text);
+    font-weight: 500;
+  }
+  .stage-item.active .stage-label,
+  .stage-item.done .stage-label { color: var(--charcoal); }
+  .stage-line {
+    height: 1px;
+    flex: 1;
+    background: var(--warm-grey);
+    transition: background 0.4s ease;
+  }
+  .stage-line.done { background: var(--teal); }
+
+  /* PANEL */
+  .stage-panel {
+    background: var(--white);
+    border: 1px solid var(--warm-grey);
+    border-radius: 24px;
+    overflow: hidden;
+    min-height: 600px;
+    display: grid;
+    grid-template-columns: 380px 1fr;
+  }
+  .panel-context {
+    padding: 36px;
+    border-right: 1px solid var(--warm-grey);
+    background: var(--off-white);
+    display: flex;
+    flex-direction: column;
+  }
+  .panel-stage {
+    padding: 36px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    background: linear-gradient(180deg, var(--white) 0%, var(--off-white) 100%);
+  }
+  .panel-eyebrow {
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--teal);
+    font-weight: 500;
+    margin-bottom: 8px;
+  }
+  .panel-title {
+    font-size: 22px;
+    font-weight: 500;
+    color: var(--deep-teal);
+    line-height: 1.25;
+    margin-bottom: 8px;
+    letter-spacing: -0.01em;
+  }
+  .panel-desc {
+    font-size: 14px;
+    color: var(--secondary-text);
+    line-height: 1.6;
+    margin-bottom: 24px;
+  }
+  .actor-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    background: var(--teal-mist);
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--deep-teal);
+    margin-bottom: 16px;
+    width: fit-content;
+  }
+  .actor-chip .dot {
+    width: 6px;
+    height: 6px;
+    background: var(--teal);
+    border-radius: 50%;
+  }
+
+  .what-happens {
+    background: var(--white);
+    border: 1px solid var(--warm-grey);
+    border-radius: 12px;
+    padding: 18px;
+    font-size: 13px;
+    line-height: 1.7;
+    margin-top: auto;
+  }
+  .what-happens .lbl {
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--teal);
+    font-weight: 500;
+    margin-bottom: 8px;
+  }
+  .what-happens ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .what-happens li {
+    position: relative;
+    padding-left: 16px;
+    color: var(--charcoal);
+  }
+  .what-happens li::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 9px;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--teal-light);
+  }
+
+  /* PHONE FRAME */
+  .phone-shell {
+    background: var(--charcoal);
+    border-radius: 36px;
+    padding: 10px;
+    width: 340px;
+    box-shadow: 0 20px 50px rgba(44,44,42,0.15);
+    position: relative;
+  }
+  .phone-screen {
+    background: var(--wa-bg);
+    border-radius: 28px;
+    overflow: hidden;
+    height: 600px;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+  }
+
+  /* WHATSAPP STAGE */
+  .wa-bar {
+    background: var(--wa-green);
+    color: white;
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .wa-back { font-size: 18px; opacity: 0.8; }
+  .wa-avatar-bar {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: var(--teal-light);
+    color: var(--deep-teal);
+    font-size: 13px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .wa-name { font-size: 14px; font-weight: 500; }
+  .wa-status { font-size: 11px; opacity: 0.7; }
+  .wa-messages {
+    flex: 1;
+    padding: 14px 12px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    background-image:
+      radial-gradient(circle at 20% 20%, rgba(0,0,0,0.02) 1px, transparent 1px),
+      radial-gradient(circle at 80% 60%, rgba(0,0,0,0.02) 1px, transparent 1px);
+    background-size: 28px 28px;
+  }
+  .wa-msg {
+    background: white;
+    border-radius: 8px 8px 8px 0;
+    padding: 10px 12px;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--charcoal);
+    max-width: 90%;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.06);
+    opacity: 0;
+    animation: msgIn 0.4s ease forwards;
+  }
+  .wa-msg.out {
+    background: var(--wa-bubble-out);
+    border-radius: 8px 8px 0 8px;
+    align-self: flex-end;
+  }
+  @keyframes msgIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .msg-time {
+    display: block;
+    text-align: right;
+    color: var(--secondary-text);
+    font-size: 10px;
+    margin-top: 4px;
+  }
+  .wa-msg a {
+    color: #027EB5;
+    text-decoration: none;
+    word-break: break-all;
+  }
+  .wa-msg .code {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 18px;
+    font-weight: 500;
+    letter-spacing: 6px;
+    color: var(--deep-teal);
+    background: var(--teal-mist);
+    padding: 6px 10px;
+    border-radius: 6px;
+    display: inline-block;
+    margin: 4px 0;
+  }
+  .tap-hint {
+    position: absolute;
+    bottom: 80px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(8,80,65,0.95);
+    color: white;
+    font-size: 11px;
+    padding: 8px 14px;
+    border-radius: 999px;
+    pointer-events: none;
+    animation: pulse 1.5s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { transform: translateX(-50%) scale(1); opacity: 1; }
+    50% { transform: translateX(-50%) scale(1.04); opacity: 0.85; }
+  }
+  .clickable-link {
+    cursor: pointer;
+    border-bottom: 1px dashed currentColor;
+  }
+
+  /* MFA SCREEN */
+  .mfa-screen {
+    background: var(--off-white);
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    padding: 24px 20px;
+  }
+  .mfa-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 24px;
+  }
+  .mfa-logo {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--deep-teal);
+  }
+  .mfa-logo span { color: var(--teal); }
+  .mfa-title {
+    font-size: 22px;
+    font-weight: 500;
+    color: var(--deep-teal);
+    line-height: 1.2;
+    margin-bottom: 8px;
+    letter-spacing: -0.01em;
+  }
+  .mfa-desc {
+    font-size: 13px;
+    color: var(--secondary-text);
+    line-height: 1.5;
+    margin-bottom: 28px;
+  }
+  .mfa-desc strong { color: var(--charcoal); }
+  .mfa-input-row {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    margin-bottom: 28px;
+  }
+  .mfa-digit {
+    width: 38px;
+    height: 48px;
+    border: 1.5px solid var(--warm-grey);
+    border-radius: 10px;
+    background: white;
+    text-align: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 22px;
+    font-weight: 500;
+    color: var(--deep-teal);
+    transition: border-color 0.2s, transform 0.15s;
+  }
+  .mfa-digit.filled {
+    border-color: var(--teal);
+    background: var(--teal-mist);
+    animation: digitPop 0.3s ease;
+  }
+  @keyframes digitPop {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.08); }
+    100% { transform: scale(1); }
+  }
+  .mfa-btn {
+    background: var(--teal);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    padding: 14px;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    width: 100%;
+    transition: background 0.2s;
+  }
+  .mfa-btn:hover { background: var(--deep-teal); }
+  .mfa-btn:disabled { background: var(--warm-grey); color: var(--secondary-text); cursor: not-allowed; }
+  .mfa-resend {
+    text-align: center;
+    margin-top: 14px;
+    font-size: 12px;
+    color: var(--secondary-text);
+  }
+  .mfa-resend a {
+    color: var(--teal);
+    text-decoration: none;
+    font-weight: 500;
+  }
+  .mfa-spinner {
+    text-align: center;
+    color: var(--teal);
+    font-size: 12px;
+    margin-top: 16px;
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  .mfa-spinner.show { opacity: 1; }
+
+  /* DESKTOP ADMIN */
+  .desktop-frame {
+    background: var(--white);
+    border: 1px solid var(--warm-grey);
+    border-radius: 14px;
+    box-shadow: 0 12px 32px rgba(44,44,42,0.08);
+    overflow: hidden;
+    width: 100%;
+    max-width: 700px;
+  }
+  .browser-bar {
+    background: var(--warm-grey);
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border-bottom: 1px solid var(--warm-grey);
+  }
+  .browser-dots { display: flex; gap: 6px; }
+  .browser-dot { width: 11px; height: 11px; border-radius: 50%; }
+  .bd-r { background: #ff5f56; }
+  .bd-y { background: #ffbd2e; }
+  .bd-g { background: #27c93f; }
+  .browser-url {
+    flex: 1;
+    background: var(--white);
+    border-radius: 6px;
+    padding: 6px 12px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--secondary-text);
+    margin-left: 8px;
+  }
+  .admin-body {
+    padding: 28px 32px 32px;
+    background: var(--off-white);
+    min-height: 540px;
+  }
+  .admin-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 28px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--warm-grey);
+  }
+  .admin-brand { font-size: 14px; font-weight: 600; color: var(--deep-teal); }
+  .admin-brand span { color: var(--teal); }
+  .admin-user {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--charcoal);
+  }
+  .admin-user-avatar {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: var(--teal-mist);
+    color: var(--deep-teal);
+    font-size: 11px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .admin-school-card {
+    background: var(--white);
+    border: 1px solid var(--warm-grey);
+    border-radius: 14px;
+    padding: 20px 22px;
+    margin-bottom: 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .admin-school-name {
+    font-size: 18px;
+    font-weight: 500;
+    color: var(--deep-teal);
+    margin-bottom: 4px;
+  }
+  .admin-school-meta {
+    font-size: 12px;
+    color: var(--secondary-text);
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .admin-locked {
+    font-size: 11px;
+    color: var(--secondary-text);
+    background: var(--warm-grey);
+    padding: 4px 10px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .admin-section-title {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--charcoal);
+    margin-bottom: 4px;
+  }
+  .admin-section-desc {
+    font-size: 12px;
+    color: var(--secondary-text);
+    margin-bottom: 16px;
+  }
+
+  .teacher-form {
+    background: var(--white);
+    border: 1px solid var(--warm-grey);
+    border-radius: 14px;
+    padding: 20px;
+    margin-bottom: 20px;
+  }
+  .form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+  .form-field { display: flex; flex-direction: column; gap: 5px; }
+  .form-field.full { grid-column: 1 / -1; }
+  .form-field label {
+    font-size: 11px;
+    color: var(--secondary-text);
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .form-field input {
+    padding: 10px 12px;
+    border: 1px solid var(--warm-grey);
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 13px;
+    color: var(--charcoal);
+    transition: border-color 0.2s;
+    background: var(--off-white);
+  }
+  .form-field input:focus {
+    outline: none;
+    border-color: var(--teal);
+    background: white;
+  }
+  .form-field .opt {
+    color: var(--secondary-text);
+    font-weight: 400;
+    text-transform: none;
+    letter-spacing: 0;
+    margin-left: 4px;
+  }
+  .form-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 4px;
+  }
+  .btn-add {
+    background: var(--teal);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 10px 18px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.15s;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .btn-add:hover { background: var(--deep-teal); transform: translateY(-1px); }
+  .btn-add:disabled { background: var(--warm-grey); color: var(--secondary-text); cursor: not-allowed; transform: none; }
+
+  .teacher-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .teacher-list-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 8px;
+  }
+  .teacher-row {
+    background: var(--white);
+    border: 1px solid var(--warm-grey);
+    border-radius: 12px;
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    opacity: 0;
+    animation: rowIn 0.4s ease forwards;
+  }
+  @keyframes rowIn {
+    from { opacity: 0; transform: translateX(-8px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+  .teacher-avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--teal-mist);
+    color: var(--deep-teal);
+    font-size: 12px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .teacher-info { flex: 1; min-width: 0; }
+  .teacher-name { font-size: 13px; font-weight: 500; color: var(--charcoal); }
+  .teacher-meta { font-size: 11px; color: var(--secondary-text); font-family: 'JetBrains Mono', monospace; margin-top: 2px; }
+  .teacher-status {
+    font-size: 10px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--amber);
+    color: white;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .teacher-status.delivered {
+    background: var(--teal);
+  }
+  .teacher-status .pulse-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: white;
+    animation: pulseDot 1s ease-in-out infinite;
+  }
+  @keyframes pulseDot {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  .empty-state {
+    background: var(--white);
+    border: 1px dashed var(--warm-grey);
+    border-radius: 12px;
+    padding: 32px 20px;
+    text-align: center;
+    color: var(--secondary-text);
+    font-size: 13px;
+  }
+
+  /* DUAL VIEW for stage 5 */
+  .dual-view {
+    display: grid;
+    grid-template-columns: 1fr 340px;
+    gap: 32px;
+    width: 100%;
+    align-items: flex-start;
+  }
+  .dual-view .desktop-frame { max-width: 100%; }
+  .dual-view .phone-shell { width: 340px; flex-shrink: 0; }
+
+  /* CONTROLS */
+  .controls {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 24px;
+    padding-top: 24px;
+    border-top: 1px solid var(--warm-grey);
+  }
+  .controls-meta { font-size: 13px; color: var(--secondary-text); }
+  .controls-meta strong { color: var(--charcoal); }
+  .btn-primary {
+    background: var(--teal);
+    color: var(--white);
+    border: none;
+    border-radius: 10px;
+    padding: 12px 22px;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.15s;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .btn-primary:hover { background: var(--deep-teal); transform: translateY(-1px); }
+  .btn-primary:disabled { background: var(--warm-grey); color: var(--secondary-text); cursor: not-allowed; transform: none; }
+  .btn-secondary {
+    background: transparent;
+    color: var(--charcoal);
+    border: 1px solid var(--warm-grey);
+    border-radius: 10px;
+    padding: 12px 22px;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: border-color 0.2s;
+  }
+  .btn-secondary:hover { border-color: var(--teal); color: var(--teal); }
+
+  /* RESPONSIVE */
+  @media (max-width: 980px) {
+    .stage-panel { grid-template-columns: 1fr; }
+    .panel-context { border-right: none; border-bottom: 1px solid var(--warm-grey); }
+    .stage-label { display: none; }
+    .dual-view { grid-template-columns: 1fr; }
+    .dual-view .phone-shell { margin: 0 auto; }
+  }
+</style>
+</head>
+<body>
+  <nav class="top-nav">
+    <div class="brand">The <span>Collective</span></div>
+    <div class="demo-tag">Flow 2 · Coordenador</div>
+    <button class="reset-btn" onclick="resetDemo()">↻ Reiniciar</button>
+  </nav>
+
+  <main class="demo-shell">
+    <header class="demo-header">
+      <div class="demo-eyebrow">Onboarding Flow v2 · Flow 2</div>
+      <h1 class="demo-title">A jornada do coordenador</h1>
+      <p class="demo-sub">Demonstração interativa do que o coordenador vê: do WhatsApp de boas-vindas, ao login com código, à página de admin, até o momento em que o professor recebe automaticamente sua mensagem.</p>
+    </header>
+
+    <div class="stage-track">
+      <div class="stage-item active" id="track-1"><div class="stage-dot">1</div><div class="stage-label">WhatsApp de boas-vindas</div></div>
+      <div class="stage-line" id="line-1"></div>
+      <div class="stage-item" id="track-2"><div class="stage-dot">2</div><div class="stage-label">Login MFA</div></div>
+      <div class="stage-line" id="line-2"></div>
+      <div class="stage-item" id="track-3"><div class="stage-dot">3</div><div class="stage-label">Painel de admin</div></div>
+      <div class="stage-line" id="line-3"></div>
+      <div class="stage-item" id="track-4"><div class="stage-dot">4</div><div class="stage-label">Adicionar professor</div></div>
+      <div class="stage-line" id="line-4"></div>
+      <div class="stage-item" id="track-5"><div class="stage-dot">5</div><div class="stage-label">Professor notificado</div></div>
+    </div>
+
+    <section class="stage-panel">
+      <div class="panel-context" id="panel-context"></div>
+      <div class="panel-stage" id="panel-stage"></div>
+    </section>
+
+    <div class="controls">
+      <div class="controls-meta" id="controls-meta"></div>
+      <div style="display:flex; gap:10px;">
+        <button class="btn-secondary" id="btn-back" onclick="prevStage()" disabled>← Voltar</button>
+        <button class="btn-primary" id="btn-next" onclick="nextStage()">Próximo →</button>
+      </div>
+    </div>
+  </main>
+
+<script>
+  const COORDINATOR = {
+    name: 'Mariana Souza',
+    firstName: 'Mariana',
+    school: 'Passaporte Pinheiros',
+    schoolId: 'PSP-01-2026-001',
+    whatsapp: '+55 11 98765-1101',
+    avatar: 'MS'
+  };
+
+  const MFA_CODE = '482931';
+
+  let stage = 1;
+  let mfaInput = '';
+  let mfaSubmitting = false;
+  let teachers = [];
+  let formState = { name: '', whatsapp: '', email: '' };
+  let pendingTeacher = null;
+
+  function $(id) { return document.getElementById(id); }
+
+  function renderTrack() {
+    [1,2,3,4,5].forEach(n => {
+      const el = $('track-' + n);
+      el.classList.remove('active', 'done');
+      if (n < stage) el.classList.add('done');
+      else if (n === stage) el.classList.add('active');
+    });
+    [1,2,3,4].forEach(n => {
+      $('line-' + n).classList.toggle('done', n < stage);
+    });
+  }
+
+  function renderControls() {
+    const meta = $('controls-meta');
+    const back = $('btn-back');
+    const next = $('btn-next');
+    back.disabled = stage === 1;
+    const labels = {
+      1: { meta: 'Etapa <strong>1</strong> de 5 — Mensagem chega no WhatsApp', next: 'Próximo: tocar no link →', disabled: false },
+      2: { meta: 'Etapa <strong>2</strong> de 5 — Coordenadora digita o código de 6 dígitos', next: 'Próximo: ver o painel →', disabled: mfaInput.length !== 6 },
+      3: { meta: 'Etapa <strong>3</strong> de 5 — Painel de admin com escola pré-preenchida', next: 'Próximo: adicionar um professor →', disabled: false },
+      4: { meta: 'Etapa <strong>4</strong> de 5 — Preencher e adicionar professor', next: teachers.length > 0 ? 'Próximo: ver o professor sendo notificado →' : 'Adicione pelo menos 1 professor', disabled: teachers.length === 0 },
+      5: { meta: 'Etapa <strong>5</strong> de 5 — WhatsApp do professor recém-adicionado', next: 'Concluído ✓', disabled: true }
+    };
+    const cfg = labels[stage];
+    meta.innerHTML = cfg.meta;
+    next.textContent = cfg.next;
+    next.disabled = cfg.disabled;
+  }
+
+  // ───── STAGE 1: WhatsApp incoming ─────
+  function renderStage1() {
+    $('panel-context').innerHTML = `
+      <div class="actor-chip"><div class="dot"></div>${COORDINATOR.name} · Coordenadora</div>
+      <div class="panel-eyebrow">Etapa 1</div>
+      <div class="panel-title">A mensagem chega no WhatsApp</div>
+      <div class="panel-desc">Logo após o upload da planilha pela equipe (Flow 1), o sistema envia automaticamente esta mensagem para o número de cada coordenadora.</div>
+      <div class="what-happens">
+        <div class="lbl">O que acontece nos bastidores</div>
+        <ul>
+          <li>WhatsApp Business API dispara a mensagem</li>
+          <li>Link contém token único da escola</li>
+          <li>Nenhuma senha. Nenhum app novo.</li>
+        </ul>
+      </div>
+    `;
+    $('panel-stage').innerHTML = `
+      <div class="phone-shell">
+        <div class="phone-screen">
+          <div class="wa-bar">
+            <div class="wa-back">←</div>
+            <div class="wa-avatar-bar">TC</div>
+            <div>
+              <div class="wa-name">The Collective</div>
+              <div class="wa-status">online</div>
+            </div>
+          </div>
+          <div class="wa-messages">
+            <div class="wa-msg" style="animation-delay:0.1s;">
+              Olá, ${COORDINATOR.firstName}! 👋<br><br>
+              Sua escola <strong>${COORDINATOR.school}</strong> agora faz parte do <strong>The Collective</strong>.
+              <span class="msg-time">14:32</span>
+            </div>
+            <div class="wa-msg" style="animation-delay:0.6s;">
+              Como coordenadora, você pode adicionar seus professores no painel de admin:<br><br>
+              <a class="clickable-link" onclick="nextStage()">collective.ed/admin/psp-01</a>
+              <span class="msg-time">14:32</span>
+            </div>
+            <div class="wa-msg" style="animation-delay:1.1s;">
+              Vamos enviar um código de acesso por aqui assim que você abrir o link. Qualquer dúvida, é só responder esta mensagem.
+              <span class="msg-time">14:32</span>
+            </div>
+          </div>
+          <div class="tap-hint" id="tap-hint" style="display:none;">👆 Toque no link</div>
+        </div>
+      </div>
+    `;
+    setTimeout(() => { const h = $('tap-hint'); if (h) h.style.display = 'block'; }, 1800);
+  }
+
+  // ───── STAGE 2: MFA Login ─────
+  function renderStage2() {
+    $('panel-context').innerHTML = `
+      <div class="actor-chip"><div class="dot"></div>${COORDINATOR.name} · Coordenadora</div>
+      <div class="panel-eyebrow">Etapa 2</div>
+      <div class="panel-title">Verificação por WhatsApp</div>
+      <div class="panel-desc">Ao tocar no link, o sistema envia um código de 6 dígitos para o mesmo WhatsApp. Sem senha — só o código que ela acabou de receber.</div>
+      <div class="what-happens">
+        <div class="lbl">Para esta demo</div>
+        <ul>
+          <li>Código simulado: <strong class="mono" style="color:var(--teal); font-size:14px;">${MFA_CODE}</strong></li>
+          <li>Use os botões do teclado abaixo</li>
+          <li>O acesso libera automaticamente</li>
+        </ul>
+      </div>
+    `;
+    $('panel-stage').innerHTML = `
+      <div class="phone-shell">
+        <div class="phone-screen">
+          <div class="mfa-screen">
+            <div class="mfa-header">
+              <div class="mfa-logo">The <span>Collective</span></div>
+            </div>
+            <div class="mfa-title">Confirme que é você</div>
+            <div class="mfa-desc">Enviamos um código de 6 dígitos para o WhatsApp <strong>${COORDINATOR.whatsapp}</strong>.</div>
+            <div class="mfa-input-row" id="mfa-row">
+              ${[0,1,2,3,4,5].map(i => `<div class="mfa-digit" id="mfa-${i}"></div>`).join('')}
+            </div>
+            <div id="mfa-keypad" style="display:grid; grid-template-columns: repeat(3, 1fr); gap:6px; margin-bottom:14px;">
+              ${[1,2,3,4,5,6,7,8,9].map(d => `<button class="mfa-btn" style="background:var(--white); color:var(--charcoal); border:1px solid var(--warm-grey); padding:12px;" onclick="mfaPress(${d})">${d}</button>`).join('')}
+              <button class="mfa-btn" style="background:transparent; color:var(--secondary-text); border:none;" onclick="mfaBackspace()">←</button>
+              <button class="mfa-btn" style="background:var(--white); color:var(--charcoal); border:1px solid var(--warm-grey); padding:12px;" onclick="mfaPress(0)">0</button>
+              <button class="mfa-btn" style="background:var(--teal-mist); color:var(--deep-teal); border:none; padding:12px; font-size:11px;" onclick="mfaAutofill()">Auto</button>
+            </div>
+            <div class="mfa-spinner" id="mfa-spinner">Verificando…</div>
+            <div class="mfa-resend">Não recebeu? <a href="#">Reenviar código</a></div>
+          </div>
+        </div>
+      </div>
+    `;
+    updateMfaDisplay();
+  }
+
+  function mfaPress(d) {
+    if (mfaSubmitting) return;
+    if (mfaInput.length < 6) {
+      mfaInput += d;
+      updateMfaDisplay();
+      if (mfaInput.length === 6) tryMfaSubmit();
+    }
+  }
+  function mfaBackspace() {
+    if (mfaSubmitting) return;
+    mfaInput = mfaInput.slice(0, -1);
+    updateMfaDisplay();
+  }
+  function mfaAutofill() {
+    if (mfaSubmitting) return;
+    mfaInput = MFA_CODE;
+    updateMfaDisplay();
+    tryMfaSubmit();
+  }
+  function updateMfaDisplay() {
+    [0,1,2,3,4,5].forEach(i => {
+      const el = $('mfa-' + i);
+      if (!el) return;
+      el.textContent = mfaInput[i] || '';
+      el.classList.toggle('filled', !!mfaInput[i]);
+    });
+    renderControls();
+  }
+  function tryMfaSubmit() {
+    if (mfaInput === MFA_CODE) {
+      mfaSubmitting = true;
+      $('mfa-spinner').classList.add('show');
+      setTimeout(() => { stage = 3; render(); }, 900);
+    } else {
+      // simple shake feedback could be added; auto-clear
+      setTimeout(() => {
+        mfaInput = '';
+        updateMfaDisplay();
+      }, 500);
+    }
+  }
+
+  // ───── STAGE 3: Admin landing ─────
+  function renderStage3() {
+    $('panel-context').innerHTML = `
+      <div class="actor-chip"><div class="dot"></div>${COORDINATOR.name} · Coordenadora</div>
+      <div class="panel-eyebrow">Etapa 3</div>
+      <div class="panel-title">Painel de admin</div>
+      <div class="panel-desc">Tudo o que a coordenadora vê é o nome da escola dela (já preenchido) e um formulário simples para adicionar professores. Sem onboarding longo. Sem campos repetidos.</div>
+      <div class="what-happens">
+        <div class="lbl">Princípios de design</div>
+        <ul>
+          <li>Escola pré-preenchida — sem digitar de novo</li>
+          <li>Apenas o essencial por agora</li>
+          <li>Outros campos aparecem nos próximos níveis</li>
+        </ul>
+      </div>
+    `;
+    $('panel-stage').innerHTML = renderAdmin();
+  }
+
+  function renderAdmin() {
+    return `
+      <div class="desktop-frame">
+        <div class="browser-bar">
+          <div class="browser-dots"><div class="browser-dot bd-r"></div><div class="browser-dot bd-y"></div><div class="browser-dot bd-g"></div></div>
+          <div class="browser-url">collective.ed/admin/psp-01</div>
+        </div>
+        <div class="admin-body">
+          <div class="admin-nav">
+            <div class="admin-brand">The <span>Collective</span> · Admin</div>
+            <div class="admin-user">
+              <div class="admin-user-avatar">${COORDINATOR.avatar}</div>
+              ${COORDINATOR.firstName}
+            </div>
+          </div>
+          <div class="admin-school-card">
+            <div>
+              <div class="admin-school-name">${COORDINATOR.school}</div>
+              <div class="admin-school-meta">${COORDINATOR.schoolId}</div>
+            </div>
+            <div class="admin-locked">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none"><path d="M5 11h14v10H5zM7 11V7a5 5 0 0110 0v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+              Dados da escola bloqueados
+            </div>
+          </div>
+
+          <div style="display:flex; align-items:baseline; justify-content:space-between; margin-bottom:14px;">
+            <div>
+              <div class="admin-section-title">Adicionar professores</div>
+              <div class="admin-section-desc">Cada professor receberá automaticamente as boas-vindas no WhatsApp.</div>
+            </div>
+          </div>
+
+          <div class="teacher-form">
+            <div class="form-row">
+              <div class="form-field">
+                <label>Nome do professor</label>
+                <input id="f-name" placeholder="ex.: Ana Pereira" value="${formState.name}" oninput="updateForm('name', this.value)">
+              </div>
+              <div class="form-field">
+                <label>WhatsApp</label>
+                <input id="f-wa" placeholder="+55 11 99999-9999" value="${formState.whatsapp}" oninput="updateForm('whatsapp', this.value)">
+              </div>
+              <div class="form-field full">
+                <label>E-mail <span class="opt">(opcional)</span></label>
+                <input id="f-email" placeholder="ana.pereira@escola.com" value="${formState.email}" oninput="updateForm('email', this.value)">
+              </div>
+            </div>
+            <div class="form-actions">
+              <button class="btn-add" id="btn-add-teacher" onclick="addTeacher()" ${formCanSubmit() ? '' : 'disabled'}>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                Adicionar professor
+              </button>
+            </div>
+          </div>
+
+          <div class="teacher-list-header">
+            <div class="admin-section-title">Professores adicionados</div>
+            <div style="font-size:12px; color:var(--secondary-text);">${teachers.length} ${teachers.length === 1 ? 'professor' : 'professores'}</div>
+          </div>
+          <div class="teacher-list" id="teacher-list">
+            ${teachers.length === 0 ? `<div class="empty-state">Nenhum professor adicionado ainda. Comece pelo formulário acima.</div>` :
+              teachers.map((t, i) => `
+                <div class="teacher-row" style="animation-delay:${Math.min(i*0.05,0.3)}s;">
+                  <div class="teacher-avatar">${initials(t.name)}</div>
+                  <div class="teacher-info">
+                    <div class="teacher-name">${escapeHtml(t.name)}</div>
+                    <div class="teacher-meta">${escapeHtml(t.whatsapp)}${t.email ? ' · ' + escapeHtml(t.email) : ''}</div>
+                  </div>
+                  <div class="teacher-status ${t.delivered ? 'delivered' : ''}">
+                    ${t.delivered ? '✓ Notificado' : '<span class="pulse-dot"></span>Enviando…'}
+                  </div>
+                </div>
+              `).join('')}
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function updateForm(field, value) {
+    formState[field] = value;
+    const btn = $('btn-add-teacher');
+    if (btn) btn.disabled = !formCanSubmit();
+  }
+  function formCanSubmit() {
+    return formState.name.trim().length > 1 && formState.whatsapp.trim().length > 5;
+  }
+
+  function addTeacher() {
+    if (!formCanSubmit()) return;
+    const t = {
+      name: formState.name.trim(),
+      whatsapp: formState.whatsapp.trim(),
+      email: formState.email.trim(),
+      delivered: false,
+      addedAt: Date.now()
+    };
+    teachers.unshift(t);
+    pendingTeacher = t;
+    formState = { name: '', whatsapp: '', email: '' };
+    // re-render admin (which is in panel-stage)
+    if (stage === 3) $('panel-stage').innerHTML = renderAdmin();
+    if (stage === 4) $('panel-stage').innerHTML = renderAdminWithPhone();
+    // simulate delivery
+    setTimeout(() => {
+      t.delivered = true;
+      if (stage === 3) $('panel-stage').innerHTML = renderAdmin();
+      if (stage === 4) $('panel-stage').innerHTML = renderAdminWithPhone();
+      renderControls();
+    }, 1200);
+    renderControls();
+  }
+
+  // ───── STAGE 4: Add a teacher (form-focused) ─────
+  function renderStage4() {
+    // pre-fill a sample teacher to make demo flow easy
+    if (teachers.length === 0 && !formState.name) {
+      formState = { name: 'Ana Pereira', whatsapp: '+55 11 99812-3344', email: 'ana.pereira@psppinheiros.br' };
+    }
+    $('panel-context').innerHTML = `
+      <div class="actor-chip"><div class="dot"></div>${COORDINATOR.name} · Coordenadora</div>
+      <div class="panel-eyebrow">Etapa 4</div>
+      <div class="panel-title">Adicionar um professor</div>
+      <div class="panel-desc">Mariana digita os dados de cada professor. Sem upload em massa: cada linha é uma decisão consciente, e cada professor é notificado imediatamente.</div>
+      <div class="what-happens">
+        <div class="lbl">Para esta demo</div>
+        <ul>
+          <li>Os campos já estão pré-preenchidos</li>
+          <li>Clique em <strong>Adicionar professor</strong></li>
+          <li>O envio do WhatsApp é simulado</li>
+        </ul>
+      </div>
+    `;
+    $('panel-stage').innerHTML = renderAdmin();
+  }
+
+  // ───── STAGE 5: Teacher's WhatsApp ─────
+  function renderStage5() {
+    const t = teachers[0];
+    $('panel-context').innerHTML = `
+      <div class="actor-chip"><div class="dot"></div>Sistema → Professor</div>
+      <div class="panel-eyebrow">Etapa 5</div>
+      <div class="panel-title">O professor é notificado</div>
+      <div class="panel-desc">No instante em que Mariana adiciona ${t.name.split(' ')[0]}, o sistema envia uma mensagem de boas-vindas para o WhatsApp dela. Não há ação manual da coordenadora.</div>
+      <div class="what-happens">
+        <div class="lbl">Próximos passos (Flow 3)</div>
+        <ul>
+          <li>${t.name.split(' ')[0]} toca no link</li>
+          <li>Recebe código MFA via WhatsApp</li>
+          <li>Configura perfil (nome, foto, e-mail)</li>
+          <li>Vê preview bloqueado de Level 1</li>
+        </ul>
+      </div>
+    `;
+    $('panel-stage').innerHTML = renderAdminWithPhone();
+  }
+
+  function renderAdminWithPhone() {
+    const t = teachers[0];
+    return `
+      <div class="dual-view">
+        ${renderAdmin()}
+        <div>
+          <div style="font-size:11px; letter-spacing:0.08em; text-transform:uppercase; color:var(--teal); font-weight:500; margin-bottom:8px;">WhatsApp · ${t.name.split(' ')[0]}</div>
+          <div class="phone-shell" style="margin:0;">
+            <div class="phone-screen">
+              <div class="wa-bar">
+                <div class="wa-back">←</div>
+                <div class="wa-avatar-bar">TC</div>
+                <div>
+                  <div class="wa-name">The Collective</div>
+                  <div class="wa-status">online</div>
+                </div>
+              </div>
+              <div class="wa-messages">
+                <div class="wa-msg" style="animation-delay:0.1s;">
+                  Olá, ${t.name.split(' ')[0]}! 👋<br><br>
+                  ${COORDINATOR.firstName} (coordenadora da <strong>${COORDINATOR.school}</strong>) acabou de criar sua conta no <strong>The Collective</strong>.
+                  <span class="msg-time">agora</span>
+                </div>
+                <div class="wa-msg" style="animation-delay:0.6s;">
+                  Toque aqui para configurar seu perfil:<br><br>
+                  <a>collective.ed/me/${t.whatsapp.replace(/\\D/g,'').slice(-4)}</a>
+                  <span class="msg-time">agora</span>
+                </div>
+                <div class="wa-msg" style="animation-delay:1.1s;">
+                  É rapidinho — só nome, foto e e-mail. Suas turmas e alunos aparecem na próxima etapa.
+                  <span class="msg-time">agora</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  // ───── HELPERS ─────
+  function initials(name) {
+    return name.split(/\s+/).map(n => n[0]).slice(0,2).join('').toUpperCase();
+  }
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  function nextStage() {
+    if (stage === 4 && teachers.length === 0) return;
+    if (stage < 5) {
+      stage++;
+      // if entering stage 5 with no teacher, add one automatically
+      if (stage === 5 && teachers.length === 0) {
+        teachers.unshift({ name: 'Ana Pereira', whatsapp: '+55 11 99812-3344', email: 'ana.pereira@psppinheiros.br', delivered: true, addedAt: Date.now() });
+      }
+      render();
+    }
+  }
+  function prevStage() {
+    if (stage > 1) { stage--; render(); }
+  }
+  function resetDemo() {
+    stage = 1;
+    mfaInput = '';
+    mfaSubmitting = false;
+    teachers = [];
+    formState = { name: '', whatsapp: '', email: '' };
+    pendingTeacher = null;
+    render();
+  }
+
+  function render() {
+    renderTrack();
+    if (stage === 1) renderStage1();
+    if (stage === 2) renderStage2();
+    if (stage === 3) renderStage3();
+    if (stage === 4) renderStage4();
+    if (stage === 5) renderStage5();
+    renderControls();
+  }
+
+  render();
+</script>
+</body>
+</html>
